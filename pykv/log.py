@@ -18,7 +18,7 @@ class Log:
         """Writes one record at the end of the file and returns where it starts."""
         with open(self.path, "ab") as f:
             offset = f.tell()  # Byte position at the end of the file
-            f.write(f"{key},{value}\n".encode("utf-8"))
+            f.write(f"{key},{value}\n".encode())
         return offset
 
     def append(self, key, value):

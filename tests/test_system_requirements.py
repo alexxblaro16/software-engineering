@@ -11,6 +11,7 @@ import time
 from pathlib import Path
 
 import pytest
+
 from pykv import Database
 
 LOG_SIZE = 1_000_000
@@ -29,7 +30,7 @@ def big_log(tmp_path_factory):
     path = tmp_path_factory.mktemp("big") / "big_log.txt"
     with open(path, "wb") as f:
         for i in range(LOG_SIZE):
-            f.write(f"key_{i},value_{i}\n".encode("utf-8"))
+            f.write(f"key_{i},value_{i}\n".encode())
     return path
 
 
@@ -74,7 +75,7 @@ def test_sr_05_1_set_appends_one_utf8_line(db):
 
     # Assert
     with open(db.path, "rb") as f:
-        assert f.read() == "a,1\nñandú,Привет\n".encode("utf-8")
+        assert f.read() == "a,1\nñandú,Привет\n".encode()
 
 
 def test_sr_05_2_update_keeps_the_previous_bytes(db):
@@ -209,3 +210,16 @@ def test_sr_03_5_opens_one_million_records_in_under_5_seconds(big_log):
     # Assert
     assert len(db.index) == LOG_SIZE
     assert elapsed < 5
+
+
+def test_sr_06_7_values_with_commas_survive_a_restart(tmp_path):
+    """SR-06.7: only the first comma separates the key from the value."""
+    # Arrange
+    path = tmp_path / "test_data.txt"
+    Database(path).set("address", "Calle Mayor, 1, Madrid")
+
+    # Act
+    value = Database(path).get("address")
+
+    # Assert
+    assert value == "Calle Mayor, 1, Madrid"

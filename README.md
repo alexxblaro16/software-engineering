@@ -103,8 +103,8 @@ The project uses the following development tools:
 | Tool | Purpose |
 |------|---------|
 | `pytest` | Automated testing |
-| `black` | Code formatting |
-| `flake8` | Linting and style checks |
+| `pytest-cov` | Test coverage of the `pykv` module |
+| `ruff` | Linting, import order and code formatting |
 
 Install them with:
 
@@ -123,21 +123,46 @@ from pykv import Database
 
 db = Database("data.log")
 
-db.set("greeting", "Hello")
-print(db.get("greeting"))   # Hello
+db.set("greeting", "Hello")  # True: the record was written
+print(db.get("greeting"))  # Hello
 
 db.set("greeting", "Привет")  # modification: a new record is appended
-print(db.get("greeting"))   # Привет
+print(db.get("greeting"))  # Привет
 
-db.delete("greeting")       # a tombstone is appended to the log
-print(db.get("greeting"))   # None (key no longer available)
+db.delete("greeting")  # True: a tombstone is appended to the log
+print(db.get("greeting"))  # None (key no longer available)
+db.delete("greeting")  # False: there was nothing to delete
 ```
+
+### What each operation returns
+
+| Operation | Returns | Writes to the log |
+|-----------|---------|-------------------|
+| `set(key, value)` | `True` once the record is written | One line, `key,value` |
+| `get(key)` | The latest value, or `None` if the key does not exist | Nothing |
+| `delete(key)` | `True` if the key existed, `False` if there was nothing to delete | A tombstone, only when it returns `True` |
+
+Invalid keys or values raise a `TypeError` or a `ValueError` before anything is written.
 
 ### Rules for keys and values
 
 - Keys must be non-empty strings with no commas and no line breaks. If not, `set`, `get` and `delete` raise a `TypeError` or a `ValueError` with a clear message, and nothing is written to the log.
 
 - Values must be strings with no line breaks. `__DELETED__` cannot be used as a value, because the log uses it to mark deleted keys (tombstones).
+
+- Values can contain commas. Each line of the log is `key,value`, and only the first comma separates the key from the value. That is why commas are forbidden in keys and allowed in values.
+
+- `get` on a key that does not exist returns `None`, like `dict.get`, instead of raising `KeyError`.
+
+The full list of rules, written as system requirements, is in section 9 of [BACKLOG.md](BACKLOG.md).
+
+### Data file and history
+
+The log is a plain UTF-8 text file that only grows: every `set` and every `delete` adds a line, even for a key that already exists. Opening the database reads the whole file to rebuild the index. In our experiment, 1,000,000 writes to a single key produced a 21.9 MB file that takes 0.43 s to open (section 11 of [BACKLOG.md](BACKLOG.md)). To repeat it:
+
+```bash
+python experiments/log_growth.py
+```
 
 
 ---
@@ -164,12 +189,23 @@ pytest tests/test_db.py
 
 If everything is working correctly, pytest finishes with all tests marked as passed (green). Any failure is reported with the test name and the line where it occurred.
 
+### Coverage
+
+The CI measures how much of the `pykv` module the tests run, counting both lines and branches. It fails if the coverage drops below 90%. To see it locally, with the lines that no test reaches:
+
+```bash
+pytest --cov --cov-report=term-missing
+```
+
 ### Code quality checks
 
 ```bash
-black .          # format the code
-flake8           # check style and common errors
+ruff check .           # style, import order and common bugs
+ruff check --fix .     # fix what ruff can fix by itself
+ruff format .          # format the code
 ```
+
+The rules for ruff and coverage are in `pyproject.toml`. The CI runs `ruff check .` and `ruff format --check .`, so run both before pushing.
 
 ---
 
@@ -182,14 +218,37 @@ flake8           # check style and common errors
 │   ├── database.py  # Database class: in-memory hash index and set/get/delete
 │   └── log.py       # Log class: everything about the append-only log file
 ├── tests/           # Automated tests (pytest)
-│   └── test_db.py
-├── BACKLOG.md       # Product backlog: user stories and acceptance criteria
-├── requirements.txt # Development dependencies (pytest, black, flake8)
+│   ├── test_db.py
+│   ├── test_validation.py
+│   └── test_system_requirements.py
+├── experiments/     # Measurements that are not tests
+│   └── log_growth.py  # How much the log grows with a single key
+├── BACKLOG.md       # Product backlog: stories, system requirements, E1 closing and experiment
+├── requirements.txt # Development dependencies (pytest, pytest-cov, ruff)
+├── pyproject.toml   # Configuration for ruff and coverage
 ├── .github/         # CI workflow (GitHub Actions) and CODEOWNERS
 ├── .gitignore       # Files ignored by Git (e.g. venv/, __pycache__/, data files)
 └── README.md        # Project documentation (this file)
 ```
 
+
+---
+
+## How We Work
+
+We use **Scrum** with practices from **Extreme Programming**.
+
+- **Scrum:** we work in sprints that end with a delivery to the client (E1 with `v1.0`, E2 with `v2.0`). We have a Product Owner, a Scrum Master and developers, and roles rotate in every delivery. We estimate with Planning Poker, measure our velocity and close each sprint with a review and a retrospective (section 12 of [BACKLOG.md](BACKLOG.md)).
+- **Extreme Programming:** tests before the fix (regression tests), continuous integration with GitHub Actions, small pull requests reviewed by another member, and refactoring with the tests green (the `Log` class).
+
+These are our answers to the four questions for choosing a methodology:
+
+| Question | Our answer | What it means for us |
+|----------|------------|----------------------|
+| Do the requirements change? | Yes. Every session brings new requirements (segments, merge) and our client team opens issues that change the contract (#21, #22). | A short cycle with a review at the end of each sprint, so changes enter the backlog and not the middle of a task. That is why we use Scrum and not a plan made once at the start. |
+| How much does a failure cost? | Little money and no lives, but a wrong `get` or a lost key breaks the trust in a database. | We do not need to plan every test in advance as in the V-model, but every fix has a regression test and nothing enters `main` with the CI red. |
+| How many teams are there? | One team of three, plus the team that is our client. | We coordinate inside one Scrum team. We do not need Nexus. With our client team we talk through issues and pull requests. |
+| Is there an external supervisor? | Yes, the teacher checks each delivery by its tag. | Each requirement is traceable: user story, acceptance criteria, system requirement and the test that checks it (sections 9 and 12 of [BACKLOG.md](BACKLOG.md)). |
 
 ---
 
@@ -199,11 +258,11 @@ Nobody pushes directly to `main`. Every change follows the same steps:
 
 1. Create a branch for the task, named after the commit type (`feat/...`, `fix/...`, `docs/...`, `test/...`).
 2. Commit using Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`, `chore:`, `ci:`).
-3. Push the branch and open a Pull Request. GitHub Actions runs flake8 and pytest on it.
+3. Push the branch and open a Pull Request. GitHub Actions runs ruff and pytest with coverage on it.
 4. Another team member reviews it. Once the CI is green and it is approved, it is merged and the branch is deleted.
 
 ---
 
 ## Documentation
 
-The product backlog, with the user stories and acceptance criteria that drive the development of the project, is available in [BACKLOG.md](BACKLOG.md).
+The product backlog, with the user stories and acceptance criteria that drive the development of the project, is available in [BACKLOG.md](BACKLOG.md). The phase 2 backlog (E2) is in section 12.
