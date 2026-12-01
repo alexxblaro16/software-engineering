@@ -38,7 +38,7 @@ The requirements use qualitative terms ("massive", "extremely important"). To ma
 A task or story is done when we can answer "yes" to all of these questions:
 
 1. Has it been merged into `main` through a Pull Request?
-2. Is the CI (flake8 + pytest) green on that Pull Request?
+2. Is the CI (ruff + pytest with at least 90% coverage) green on that Pull Request?
 3. Does the new code have its own tests, following Arrange, Act, Assert?
 4. Has another team member reviewed and approved it?
 5. Do the branch name and the commits follow Conventional Commits (`feat`, `fix`, `test`, `docs`...)?
