@@ -33,8 +33,8 @@ def test_read_returns_the_value_at_that_position(log):
     assert value == " Привет "
 
 
-def test_records_are_read_in_order_with_tombstones_as_none(log):
-    """Check that records returns every operation, and None for a deletion."""
+def test_records_are_read_in_order_with_the_tombstone_marker(log):
+    """Check that records returns every operation, and TOMBSTONE for a deletion."""
     # Arrange
     first = log.append("a", "1")
     log.append_tombstone("a")
@@ -44,7 +44,7 @@ def test_records_are_read_in_order_with_tombstones_as_none(log):
 
     # Assert
     assert records[0] == (first, "a", "1")
-    assert records[1][1:] == ("a", None)
+    assert records[1][1:] == ("a", TOMBSTONE)
 
 
 def test_tombstone_is_the_only_value_read_as_none(log):
