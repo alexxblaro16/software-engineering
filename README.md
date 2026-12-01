@@ -103,8 +103,8 @@ The project uses the following development tools:
 | Tool | Purpose |
 |------|---------|
 | `pytest` | Automated testing |
-| `black` | Code formatting |
-| `flake8` | Linting and style checks |
+| `pytest-cov` | Test coverage of the `pykv` module |
+| `ruff` | Linting, import order and code formatting |
 
 Install them with:
 
@@ -123,15 +123,15 @@ from pykv import Database
 
 db = Database("data.log")
 
-db.set("greeting", "Hello")     # True: the record was written
-print(db.get("greeting"))   # Hello
+db.set("greeting", "Hello")  # True: the record was written
+print(db.get("greeting"))  # Hello
 
 db.set("greeting", "Привет")  # modification: a new record is appended
-print(db.get("greeting"))   # Привет
+print(db.get("greeting"))  # Привет
 
-db.delete("greeting")       # True: a tombstone is appended to the log
-print(db.get("greeting"))   # None (key no longer available)
-db.delete("greeting")       # False: there was nothing to delete
+db.delete("greeting")  # True: a tombstone is appended to the log
+print(db.get("greeting"))  # None (key no longer available)
+db.delete("greeting")  # False: there was nothing to delete
 ```
 
 ### What each operation returns
@@ -189,12 +189,23 @@ pytest tests/test_db.py
 
 If everything is working correctly, pytest finishes with all tests marked as passed (green). Any failure is reported with the test name and the line where it occurred.
 
+### Coverage
+
+The CI measures how much of the `pykv` module the tests run, counting both lines and branches. It fails if the coverage drops below 90%. To see it locally, with the lines that no test reaches:
+
+```bash
+pytest --cov --cov-report=term-missing
+```
+
 ### Code quality checks
 
 ```bash
-black .          # format the code
-flake8           # check style and common errors
+ruff check .           # style, import order and common bugs
+ruff check --fix .     # fix what ruff can fix by itself
+ruff format .          # format the code
 ```
+
+The rules for ruff and coverage are in `pyproject.toml`. The CI runs `ruff check .` and `ruff format --check .`, so run both before pushing.
 
 ---
 
@@ -213,7 +224,8 @@ flake8           # check style and common errors
 ├── experiments/     # Measurements that are not tests
 │   └── log_growth.py  # How much the log grows with a single key
 ├── BACKLOG.md       # Product backlog: stories, system requirements, E1 closing and experiment
-├── requirements.txt # Development dependencies (pytest, black, flake8)
+├── requirements.txt # Development dependencies (pytest, pytest-cov, ruff)
+├── pyproject.toml   # Configuration for ruff and coverage
 ├── .github/         # CI workflow (GitHub Actions) and CODEOWNERS
 ├── .gitignore       # Files ignored by Git (e.g. venv/, __pycache__/, data files)
 └── README.md        # Project documentation (this file)
@@ -246,7 +258,7 @@ Nobody pushes directly to `main`. Every change follows the same steps:
 
 1. Create a branch for the task, named after the commit type (`feat/...`, `fix/...`, `docs/...`, `test/...`).
 2. Commit using Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`, `chore:`, `ci:`).
-3. Push the branch and open a Pull Request. GitHub Actions runs flake8 and pytest on it.
+3. Push the branch and open a Pull Request. GitHub Actions runs ruff and pytest with coverage on it.
 4. Another team member reviews it. Once the CI is green and it is approved, it is merged and the branch is deleted.
 
 ---

@@ -1,6 +1,7 @@
 """Regression tests for issue #21: set and delete confirm what they did."""
 
 import pytest
+
 from pykv import Database
 
 

@@ -6,6 +6,11 @@ venv/
 __pycache__/
 *.pyc
 .pytest_cache/
+.ruff_cache/
+
+# Coverage reports
+.coverage
+htmlcov/
 
 # Local database files
 db.txt

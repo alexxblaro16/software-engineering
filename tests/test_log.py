@@ -1,4 +1,5 @@
 import pytest
+
 from pykv.log import TOMBSTONE, Log
 
 
