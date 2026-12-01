@@ -38,7 +38,10 @@ class Log:
         return value
 
     def records(self):
-        """Yields (offset, key, value) from start to end; value is None if deleted."""
+        """Yields (offset, key, value) from start to end.
+
+        A deleted key comes with value TOMBSTONE, the same marker that is written.
+        """
         if not os.path.exists(self.path):
             # First start: create an empty log file so the database is ready
             open(self.path, "w", encoding="utf-8").close()
@@ -53,4 +56,4 @@ class Log:
                 parts = raw_line.decode("utf-8").rstrip("\r\n").split(",", 1)
                 if len(parts) == 2:
                     key, value = parts
-                    yield line_offset, key, None if value == TOMBSTONE else value
+                    yield line_offset, key, value
