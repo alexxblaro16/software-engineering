@@ -138,3 +138,17 @@ def test_spaces_at_the_edges_are_kept(db):
     # Assert
     assert db.get("padded") == " hello "
     assert reopened.get("padded") == " hello "
+
+
+def test_tombstone_has_a_single_definition():
+    """Regression for #29: the database uses the marker defined in pykv.log."""
+    # Arrange
+    import pykv.database
+    import pykv.log
+
+    # Act
+    marker_in_database = pykv.database.TOMBSTONE
+
+    # Assert
+    assert marker_in_database is pykv.log.TOMBSTONE
+    assert "None" not in str(pykv.log.TOMBSTONE)
