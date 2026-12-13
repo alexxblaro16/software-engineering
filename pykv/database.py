@@ -33,7 +33,7 @@ class Database:
         """Reads the log once on startup to build the hash map index."""
         self.index.clear()
         for offset, key, value in self.log.records():
-            if value is None:
+            if value == TOMBSTONE:
                 self.index.pop(key, None)  # Tombstone: remove from index
             else:
                 self.index[key] = offset  # Save the latest position
