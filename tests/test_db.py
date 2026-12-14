@@ -152,3 +152,41 @@ def test_tombstone_has_a_single_definition():
     # Assert
     assert marker_in_database is pykv.log.TOMBSTONE
     assert "None" not in str(pykv.log.TOMBSTONE)
+
+
+def test_public_functions_have_type_hints():
+    """Regression for #28: every public function in pykv has type hints."""
+    # Arrange
+    import inspect
+    from typing import get_type_hints
+
+    import pykv.database
+    import pykv.log
+    import pykv.segments
+
+    targets = [
+        pykv.database.Database.__init__,
+        pykv.database.Database.build_index,
+        pykv.database.Database.set,
+        pykv.database.Database.get,
+        pykv.database.Database.delete,
+        pykv.log.Log.__init__,
+        pykv.log.Log.append,
+        pykv.log.Log.append_tombstone,
+        pykv.log.Log.read,
+        pykv.log.Log.records,
+        pykv.segments.segment_folder,
+        pykv.segments.segment_name,
+        pykv.segments.parse_name,
+        pykv.segments.closed_segments,
+        pykv.segments.generation,
+        pykv.segments.clean_up,
+    ]
+
+    # Act and Assert
+    for func in targets:
+        hints = get_type_hints(func)
+        params = [p for p in inspect.signature(func).parameters if p != "self"]
+        assert "return" in hints
+        for param in params:
+            assert param in hints
