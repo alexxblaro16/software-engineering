@@ -12,14 +12,14 @@ Type follows Martin Fowler's quadrants (2009): **deliberate** or **inadvertent**
 
 | ID | Shortcut | Type | Fix (points) | Status |
 |----|----------|------|--------------|--------|
-| TD-01 | Two meanings for a deleted key | Inadvertent, prudent | 1 | Open (#29) |
+| TD-01 | Two meanings for a deleted key | Inadvertent, prudent | 1 | Paid (#32) |
 | TD-02 | No type hints | Deliberate, prudent | 2 | Open (#28) |
 | TD-03 | The index is rebuilt by reading the whole log at startup | Deliberate, prudent | 5 | Open |
 | TD-04 | Every write opens and closes the file | Deliberate, prudent | 3 | Open |
 | TD-05 | Text format `key,value` with forbidden characters | Deliberate, prudent | 8 | Open |
 | TD-06 | A write cut in the middle of a character stops the database from opening | Deliberate, prudent | 5 | Open |
 
-Total open: **24 points**.
+Total open: **23 points**.
 
 ---
 
