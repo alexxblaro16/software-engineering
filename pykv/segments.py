@@ -38,3 +38,29 @@ def closed_segments(path):
         if numbers:
             found.append((numbers[0], numbers[1], os.path.join(folder, name)))
     return sorted(found)
+
+
+def generation(first, last):
+    """How many times the data of a segment has been merged (1-2 -> 1, 1-4 -> 2)."""
+    return (last - first + 1).bit_length() - 1
+
+
+def clean_up(path):
+    """Deletes what an interrupted merge left behind.
+
+    A temporary file is an unfinished merge. A segment whose range is inside
+    another one was already merged, but could not be deleted.
+    """
+    folder = segment_folder(path)
+    if not os.path.isdir(folder):
+        return
+    for name in os.listdir(folder):
+        if name.endswith(".tmp"):
+            os.remove(os.path.join(folder, name))
+    segments = closed_segments(path)
+    for first, last, file in segments:
+        for other_first, other_last, other in segments:
+            covered = other_first <= first and last <= other_last
+            if other != file and covered:
+                os.remove(file)
+                break

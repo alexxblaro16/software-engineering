@@ -1,7 +1,14 @@
 import os
+import tempfile
 
 from pykv.log import TOMBSTONE, Log
-from pykv.segments import closed_segments, segment_folder, segment_name
+from pykv.segments import (
+    clean_up,
+    closed_segments,
+    generation,
+    segment_folder,
+    segment_name,
+)
 
 MAX_SEGMENT_SIZE = 1024 * 1024  # 1 MiB
 
@@ -39,6 +46,7 @@ class Database:
 
     def build_index(self):
         """Reads the segments from oldest to newest, the active one last."""
+        clean_up(self.path)
         self.index.clear()
         self.segment_of.clear()
         files = [path for _, _, path in closed_segments(self.path)]
@@ -63,6 +71,49 @@ class Database:
         for key, file in self.segment_of.items():
             if file == self.path:
                 self.segment_of[key] = closed
+        self._merge_while_needed()
+
+    def _merge_while_needed(self):
+        """Generation rule: merge the two newest closed segments while they
+        have the same generation."""
+        while True:
+            segments = closed_segments(self.path)
+            if len(segments) < 2:
+                return
+            older, newer = segments[-2], segments[-1]
+            if generation(*older[:2]) != generation(*newer[:2]):
+                return
+            includes_oldest = older == segments[0]
+            self._merge(older, newer, includes_oldest)
+
+    def _merge(self, older, newer, includes_oldest):
+        """Writes the last record of each key of both segments to one file."""
+        latest = {}
+        for file in (older[2], newer[2]):
+            for _, key, value in Log(file).records():
+                latest.pop(key, None)  # Keep the order of the last write
+                latest[key] = value
+
+        folder = segment_folder(self.path)
+        merged = os.path.join(folder, segment_name(older[0], newer[1]))
+        handle, temporary = tempfile.mkstemp(dir=folder, suffix=".tmp")
+        offsets = {}
+        with os.fdopen(handle, "wb") as f:
+            for key, value in latest.items():
+                if value == TOMBSTONE and includes_oldest:
+                    continue  # No older segment can hold this key
+                offsets[key] = f.tell()
+                f.write(f"{key},{value}\n".encode())
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(temporary, merged)
+
+        for key, offset in offsets.items():
+            if self.segment_of.get(key) in (older[2], newer[2]):
+                self.index[key] = offset
+                self.segment_of[key] = merged
+        os.remove(older[2])
+        os.remove(newer[2])
 
     def set(self, key, value):
         """Appends data to the log and updates the hash map.
