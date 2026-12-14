@@ -303,8 +303,8 @@ The data of how each delivery was made, so we can compare what we estimated with
 | Data | Where |
 |------|-------|
 | Estimated points | 18 points in the Must stories US-08, US-09 and US-10 (sections 12.2 and 12.4 of [BACKLOG.md](BACKLOG.md)). |
-| Completed points | To be filled in when E2 is delivered. |
-| Velocity | E1: 18 points per sprint (section 10 of [BACKLOG.md](BACKLOG.md)). E2: to be filled in when E2 is delivered. |
+| Completed points | 18 points: US-08, US-09 and US-10 are in `main` (PRs #35 and #36). |
+| Velocity | E1: 18 points per sprint (section 10 of [BACKLOG.md](BACKLOG.md)). E2: 18 points in one sprint, the same as E1. |
 | Roles of the phase | Section 12.8 of [BACKLOG.md](BACKLOG.md). They change in every delivery. |
 | Defects | Issues with the labels [`defect` and `phase-2`](https://github.com/alexxblaro16/software-engineering/issues?q=label%3Adefect+label%3Aphase-2). |
 | Requirement changes | Issues with the label [`requirement-change`](https://github.com/alexxblaro16/software-engineering/issues?q=label%3Arequirement-change). |
