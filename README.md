@@ -224,9 +224,11 @@ The rules for ruff and coverage are in `pyproject.toml`. The CI runs `ruff check
 ├── experiments/     # Measurements that are not tests
 │   └── log_growth.py  # How much the log grows with a single key
 ├── BACKLOG.md       # Product backlog: stories, system requirements, E1 closing and experiment
+├── CONTRIBUTING.md  # Branching strategy, commit and pull request rules, releases
+├── TECH_DEBT.md     # Technical debt register
 ├── requirements.txt # Development dependencies (pytest, pytest-cov, ruff)
 ├── pyproject.toml   # Configuration for ruff and coverage
-├── .github/         # CI workflow (GitHub Actions) and CODEOWNERS
+├── .github/         # Workflows (tests and release-please) and CODEOWNERS
 ├── .gitignore       # Files ignored by Git (e.g. venv/, __pycache__/, data files)
 └── README.md        # Project documentation (this file)
 ```
@@ -254,12 +256,31 @@ These are our answers to the four questions for choosing a methodology:
 
 ## Contributing
 
-Nobody pushes directly to `main`. Every change follows the same steps:
+Nobody pushes directly to `main`. We use **GitHub Flow**: one short branch per issue, named after the commit type (`feat/...`, `fix/...`, `docs/...`), Conventional Commits, a green CI (ruff and pytest with coverage) and a review by another member before merging.
 
-1. Create a branch for the task, named after the commit type (`feat/...`, `fix/...`, `docs/...`, `test/...`).
-2. Commit using Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`, `chore:`, `ci:`).
-3. Push the branch and open a Pull Request. GitHub Actions runs ruff and pytest with coverage on it.
-4. Another team member reviews it. Once the CI is green and it is approved, it is merged and the branch is deleted.
+The full rules, the questions the reviewer checks and how to resolve merge conflicts are in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+---
+
+## Releases
+
+Versions follow [Semantic Versioning](https://semver.org/) and are published by **release-please** from the commits in `main` (`fix:` → patch, `feat:` → minor, `feat!:` → major). Each release updates `CHANGELOG.md` and `version.txt` and creates the tag. E1 was delivered as `v1.0`, and E2 is delivered as `v2.0.0`. See section 6 of [CONTRIBUTING.md](CONTRIBUTING.md).
+
+---
+
+## Delivery data (E2)
+
+The data of how each delivery was made, so we can compare what we estimated with what we did:
+
+| Data | Where |
+|------|-------|
+| Estimated points | 18 points in the Must stories US-08, US-09 and US-10 (sections 12.2 and 12.4 of [BACKLOG.md](BACKLOG.md)). |
+| Completed points | To be filled in when E2 is delivered. |
+| Velocity | E1: 18 points per sprint (section 10 of [BACKLOG.md](BACKLOG.md)). E2: to be filled in when E2 is delivered. |
+| Roles of the phase | Section 12.8 of [BACKLOG.md](BACKLOG.md). They change in every delivery. |
+| Defects | Issues with the labels [`defect` and `phase-2`](https://github.com/alexxblaro16/software-engineering/issues?q=label%3Adefect+label%3Aphase-2). |
+| Requirement changes | Issues with the label [`requirement-change`](https://github.com/alexxblaro16/software-engineering/issues?q=label%3Arequirement-change). |
+| Technical debt | [TECH_DEBT.md](TECH_DEBT.md). |
 
 ---
 
