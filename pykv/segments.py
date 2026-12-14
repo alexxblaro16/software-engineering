@@ -1,0 +1,40 @@
+import os
+
+PREFIX = "segment-"
+SUFFIX = ".log"
+
+
+def segment_folder(path):
+    """Folder where the closed segments of a database live."""
+    return f"{path}.segments"
+
+
+def segment_name(first, last):
+    """segment-000001.log, or segment-000001-000002.log for a merged range."""
+    if first == last:
+        return f"{PREFIX}{first:06d}{SUFFIX}"
+    return f"{PREFIX}{first:06d}-{last:06d}{SUFFIX}"
+
+
+def parse_name(name):
+    """Returns (first, last) for a segment file name, or None if it is not one."""
+    if not (name.startswith(PREFIX) and name.endswith(SUFFIX)):
+        return None
+    numbers = name[len(PREFIX) : -len(SUFFIX)].split("-")
+    if len(numbers) not in (1, 2) or not all(n.isdigit() for n in numbers):
+        return None
+    first, last = int(numbers[0]), int(numbers[-1])
+    return first, last
+
+
+def closed_segments(path):
+    """Closed segments as (first, last, full_path), oldest first."""
+    folder = segment_folder(path)
+    if not os.path.isdir(folder):
+        return []
+    found = []
+    for name in os.listdir(folder):
+        numbers = parse_name(name)
+        if numbers:
+            found.append((numbers[0], numbers[1], os.path.join(folder, name)))
+    return sorted(found)
