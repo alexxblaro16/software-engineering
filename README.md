@@ -164,6 +164,16 @@ The log is a plain UTF-8 text file that only grows: every `set` and every `delet
 python experiments/log_growth.py
 ```
 
+### Segments
+
+The log is split into segments. The file you pass to `Database` is the
+active segment, and every write goes there. When it reaches
+**1 MiB (1,048,576 bytes)** it is closed: it moves to the folder
+`<file>.segments` as `segment-000001.log`, `segment-000002.log`... and a
+new empty active segment is created. Closed segments never change.
+
+The size can be changed with `Database("data.log", max_segment_size=...)`.
+This is system requirement SR-08.1 in section 12 of [BACKLOG.md](BACKLOG.md).
 
 ---
 
