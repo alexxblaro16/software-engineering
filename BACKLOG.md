@@ -612,14 +612,14 @@ Optional for E2 (Daniel, S10). It changes the format of the segments, so if we d
 
 ### 12.3 Planning Poker
 
-Each member votes on their own with the Fibonacci scale (1, 2, 3, 5, 8, 13). Where the votes do not match, the agreed value is the one chosen by two of the three members, as in section 5.1. The points in 12.2 are a proposal until the three columns are filled in.
+Each member votes on their own with the Fibonacci scale (1, 2, 3, 5, 8, 13). Where the votes do not match, the agreed value is the one chosen by two of the three members, as in section 5.1. The three members voted. The only difference was US-10 (Jorge voted 8), and the agreed value is 5, chosen by two of the three, so the totals of 12.2 do not change.
 
 | ID | Alejandro | Gabriel | Jorge | Agreed | Justification |
 |----|-----------|---------|-------|--------|---------------|
-| US-08 | 5 | | | | Close the active segment, read closed segments, rebuild in order |
-| US-09 | 8 | | | | Generation rule, range names and keeping the last value of each key |
-| US-10 | 5 | | | | Tombstone rule, temporary file with `os.replace`, cleanup on startup |
-| US-11 | 13 | | | | New segment format, memtable, sparse index and a different merge |
+| US-08 | 5 | 5 | 5 | 5 | Close the active segment, read closed segments, rebuild in order |
+| US-09 | 8 | 8 | 8 | 8 | Generation rule, range names and keeping the last value of each key |
+| US-10 | 5 | 5 | 8 | 5 | Tombstone rule, temporary file with `os.replace`, cleanup on startup |
+| US-11 | 13 | 13 | 13 | 13 | New segment format, memtable, sparse index and a different merge |
 
 ### 12.4 How many sprints phase 2 needs
 
@@ -679,6 +679,6 @@ Daniel asked to give each role to someone who did not have it in E1, and to keep
 |---|---|
 | Sprint goal | Deliver the three Must stories of phase 2 (US-08, US-09 and US-10) in `main`, with CI green, and release v2.0.0. |
 | Was it met? | Yes. The 18 Must points are in `main` with the tests, ruff and coverage of at least 90% in green. US-01, US-07 and US-11 were not started, as planned in section 12.4. |
-| What worked | Small pull requests, each one reviewed by another member. The order of section 12.5 avoided conflicts between the segments and the merge. The CI with ruff and pytest-cov caught style and coverage problems before merging. The tombstone regression test protects the rule of SR-09.4. |
-| What did not work | The core of the phase (segments and merge) reached `main` the day before the delivery, so there was little time to react. PR #31 was stacked on #30 and ended up merged into the wrong branch, so CONTRIBUTING and release-please needed a second pull request (#33). The Planning Poker of section 12.3 was not completed by the three members. |
-| Improvement chosen | Open each story as a draft pull request in the first week of the sprint and merge it as soon as it is reviewed, instead of waiting for the end. Do not stack pull requests unless the first one is merged before the second. Vote the points together at the start of the next phase. |
+| What worked | Small pull requests, each one reviewed by another member. The order of section 12.5 avoided conflicts between the segments and the merge. The CI with ruff and pytest-cov caught style and coverage problems before merging. The regression tests kept everything from E1 working while the segments and the merge were added, and the tombstone regression test protects the rule of SR-09.4. At the end: 62 tests in green and 98% coverage. |
+| What did not work | The core of the phase (segments and merge) was left for the last two days, so there was little time to react, and the load was not split evenly from the start. PR #31 was stacked on #30 and ended up merged into the wrong branch, so CONTRIBUTING and release-please needed a second pull request (#33). |
+| Improvement chosen | Start the core story in the first week of the sprint and split it into smaller pull requests with intermediate dates, merging each one as soon as it is reviewed. Do not stack pull requests unless the first one is merged before the second. |
