@@ -175,6 +175,24 @@ new empty active segment is created. Closed segments never change.
 The size can be changed with `Database("data.log", max_segment_size=...)`.
 This is system requirement SR-08.1 in section 12 of [BACKLOG.md](BACKLOG.md).
 
+### Merge
+
+Closed segments are merged automatically with the **generation rule**:
+after a segment is closed, while the two newest closed segments have
+the same generation, they are merged into one. A merged segment is
+named after the range it replaces (`segment-000001-000004.log`), and
+its generation is log2 of the number of segments in the range.
+
+- The merged segment keeps only the newest record of each key.
+- A tombstone is only dropped if the merge includes the oldest segment.
+- The merge writes a temporary file, syncs it to disk and renames it
+  with `os.replace`; only then are the old segments deleted. On startup,
+  temporary files and segments covered by a range are deleted.
+
+This means the old versions of a key in closed segments are deleted
+(see section 12.7 of [BACKLOG.md](BACKLOG.md)). These are system
+requirements SR-09.1 to SR-09.5.
+
 ---
 
 ## Running Tests
