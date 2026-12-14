@@ -1,8 +1,10 @@
 import os
 import tempfile
+from pathlib import Path
 
 from pykv.log import TOMBSTONE, Log
 from pykv.segments import (
+    Segment,
     clean_up,
     closed_segments,
     generation,
@@ -10,23 +12,27 @@ from pykv.segments import (
     segment_name,
 )
 
-MAX_SEGMENT_SIZE = 1024 * 1024  # 1 MiB
+MAX_SEGMENT_SIZE: int = 1024 * 1024  # 1 MiB
 
 
 class Database:
     """Key-value database stored in an append-only log file."""
 
-    def __init__(self, path="db.txt", max_segment_size=MAX_SEGMENT_SIZE):
-        self.path = str(path)  # Active segment
-        self.max_segment_size = max_segment_size
-        self.log = Log(self.path)
+    def __init__(
+        self,
+        path: str | Path = "db.txt",
+        max_segment_size: int = MAX_SEGMENT_SIZE,
+    ) -> None:
+        self.path: str = str(path)  # Active segment
+        self.max_segment_size: int = max_segment_size
+        self.log: Log = Log(self.path)
         # Hash map / Index in memory: stores { "key": byte_offset }
-        self.index = {}
+        self.index: dict[str, int] = {}
         # { "key": segment file of its latest record }
-        self.segment_of = {}
+        self.segment_of: dict[str, str] = {}
         self.build_index()
 
-    def _check_key(self, key):
+    def _check_key(self, key: str) -> None:
         """Raises a clear error if the key cannot be stored in the log."""
         if not isinstance(key, str):
             raise TypeError("The key must be a string")
@@ -35,7 +41,7 @@ class Database:
         if "," in key or "\n" in key or "\r" in key:
             raise ValueError("The key cannot contain commas or line breaks")
 
-    def _check_value(self, value):
+    def _check_value(self, value: str) -> None:
         """Raises a clear error if the value cannot be stored in the log."""
         if not isinstance(value, str):
             raise TypeError("The value must be a string")
@@ -44,7 +50,7 @@ class Database:
         if value == TOMBSTONE:
             raise ValueError(f"{TOMBSTONE} is reserved to mark deleted keys")
 
-    def build_index(self):
+    def build_index(self) -> None:
         """Reads the segments from oldest to newest, the active one last."""
         clean_up(self.path)
         self.index.clear()
@@ -59,7 +65,7 @@ class Database:
                     self.index[key] = offset
                     self.segment_of[key] = file
 
-    def _close_active_segment_if_full(self):
+    def _close_active_segment_if_full(self) -> None:
         if os.path.getsize(self.path) < self.max_segment_size:
             return
         segments = closed_segments(self.path)
@@ -73,7 +79,7 @@ class Database:
                 self.segment_of[key] = closed
         self._merge_while_needed()
 
-    def _merge_while_needed(self):
+    def _merge_while_needed(self) -> None:
         """Generation rule: merge the two newest closed segments while they
         have the same generation."""
         while True:
@@ -86,9 +92,9 @@ class Database:
             includes_oldest = older == segments[0]
             self._merge(older, newer, includes_oldest)
 
-    def _merge(self, older, newer, includes_oldest):
+    def _merge(self, older: Segment, newer: Segment, includes_oldest: bool) -> None:
         """Writes the last record of each key of both segments to one file."""
-        latest = {}
+        latest: dict[str, str] = {}
         for file in (older[2], newer[2]):
             for _, key, value in Log(file).records():
                 latest.pop(key, None)  # Keep the order of the last write
@@ -97,7 +103,7 @@ class Database:
         folder = segment_folder(self.path)
         merged = os.path.join(folder, segment_name(older[0], newer[1]))
         handle, temporary = tempfile.mkstemp(dir=folder, suffix=".tmp")
-        offsets = {}
+        offsets: dict[str, int] = {}
         with os.fdopen(handle, "wb") as f:
             for key, value in latest.items():
                 if value == TOMBSTONE and includes_oldest:
@@ -115,7 +121,7 @@ class Database:
         os.remove(older[2])
         os.remove(newer[2])
 
-    def set(self, key, value):
+    def set(self, key: str, value: str) -> bool:
         """Appends data to the log and updates the hash map.
 
         Returns True once the record is written. Invalid input raises an
@@ -128,14 +134,14 @@ class Database:
         self._close_active_segment_if_full()
         return True
 
-    def get(self, key):
+    def get(self, key: str) -> str | None:
         """Retrieves data using the hash map (no full file scan)."""
         self._check_key(key)
         if key not in self.index:
             return None
         return Log(self.segment_of[key]).read(self.index[key])
 
-    def delete(self, key):
+    def delete(self, key: str) -> bool:
         """Deletes by writing a tombstone and removing it from the hash map.
 
         Returns True if the key existed and was deleted, and False if there
