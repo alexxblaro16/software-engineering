@@ -665,22 +665,20 @@ The maximum size and the merge rule are also written in the README, because they
 
 ### 12.8 Roles for E2
 
-Daniel asked to give each role to someone who did not have it in E1, and to keep the roles until E2 is delivered. The team agrees on them and records them here.
+Daniel asked to give each role to someone who did not have it in E1, and to keep the roles until E2 is delivered. The roles below were kept from the start of phase 2 until the E2 release.
 
-| Role | E2 |
-|------|----|
-| Product Owner | |
-| Scrum Master | |
-| Developers | |
+| Role | E2 | What they did |
+|------|----|---------------|
+| Product Owner | Alejandro | Wrote the phase 2 backlog (section 12), the system requirements SR-08 and SR-09 and the delivery data, and ordered the work. |
+| Scrum Master | Jorge | Kept the work order of section 12.5 (segments first, then the merge) and made sure every pull request of the sprint had a review from another member before merging. |
+| Developers | Gabriel and Jorge | Gabriel built the segments (US-08, PR #35) and the type hints (#37). Jorge built the merge (US-09 and US-10, PR #36) and the single tombstone marker (#32). |
 
-### 12.9 Lab sprint (24 November): review and retrospective
-
-To be filled in by the team: the sprint goal, whether it was met, what worked, what did not, and the improvement we choose for the next sprint.
+### 12.9 Phase 2 sprint (24 November to 15 December): review and retrospective
 
 | | |
 |---|---|
-| Sprint goal | |
-| Was it met? | |
-| What worked | |
-| What did not work | |
-| Improvement chosen | |
+| Sprint goal | Deliver the three Must stories of phase 2 (US-08, US-09 and US-10) in `main`, with CI green, and release v2.0.0. |
+| Was it met? | Yes. The 18 Must points are in `main` with the tests, ruff and coverage of at least 90% in green. US-01, US-07 and US-11 were not started, as planned in section 12.4. |
+| What worked | Small pull requests, each one reviewed by another member. The order of section 12.5 avoided conflicts between the segments and the merge. The CI with ruff and pytest-cov caught style and coverage problems before merging. The tombstone regression test protects the rule of SR-09.4. |
+| What did not work | The core of the phase (segments and merge) reached `main` the day before the delivery, so there was little time to react. PR #31 was stacked on #30 and ended up merged into the wrong branch, so CONTRIBUTING and release-please needed a second pull request (#33). The Planning Poker of section 12.3 was not completed by the three members. |
+| Improvement chosen | Open each story as a draft pull request in the first week of the sprint and merge it as soon as it is reviewed, instead of waiting for the end. Do not stack pull requests unless the first one is merged before the second. Vote the points together at the start of the next phase. |
